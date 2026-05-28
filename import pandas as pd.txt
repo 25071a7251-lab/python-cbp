@@ -1,0 +1,463 @@
+import pandas as pd
+import os
+
+EXCEL_FILE = "student_tracker.xlsx"
+
+SUBJECTS = ["Data Structures", "Physics", "Maths"]
+EXAMS = ["Mid-1", "Mid-2", "Sem"]
+
+
+def create_excel():
+
+    if not os.path.exists(EXCEL_FILE):
+
+        columns = [
+
+            "Name",
+            "Roll Number",
+            "Branch",
+
+            "Mid-1 Data Structures",
+            "Mid-1 Physics",
+            "Mid-1 Maths",
+
+            "Mid-2 Data Structures",
+            "Mid-2 Physics",
+            "Mid-2 Maths",
+
+            "Sem Data Structures",
+            "Sem Physics",
+            "Sem Maths",
+
+            "Attendance Data Structures",
+            "Attendance Physics",
+            "Attendance Maths"
+        ]
+
+        df = pd.DataFrame(columns=columns)
+
+        df.to_excel(EXCEL_FILE, index=False)
+
+def load_data():
+
+    return pd.read_excel(EXCEL_FILE)
+
+
+def save_data(df):
+
+    df.to_excel(EXCEL_FILE, index=False)
+
+
+def open_excel():
+
+    try:
+        os.startfile(EXCEL_FILE)
+
+    except:
+        print("Unable to open Excel file.")
+
+
+def add_student():
+
+    df = load_data()
+
+    print("\n===== ENTER NEW STUDENT DETAILS =====")
+
+    name = input("Enter Name: ").strip()
+    roll = input("Enter Roll Number: ").strip()
+    branch = input("Enter Branch: ").strip()
+
+    if name == "" or roll == "" or branch == "":
+        print("All fields are compulsory!")
+        return
+
+    # Check duplicate roll number
+    if roll in df["Roll Number"].astype(str).values:
+        print("Student with this Roll Number already exists!")
+        return
+
+    student = {
+        "Name": name,
+        "Roll Number": roll,
+        "Branch": branch
+    }
+
+    # Enter Marks
+    for exam in EXAMS:
+
+        print(f"\nEnter {exam} Marks")
+
+        for subject in SUBJECTS:
+
+            while True:
+
+                try:
+                    marks = int(input(f"{subject}: "))
+
+                    if marks < 0 or marks > 100:
+                        print("Enter marks between 0 and 100")
+                        continue
+
+                    student[f"{exam} {subject}"] = marks
+                    break
+
+                except:
+                    print("Invalid Input")
+
+    # Initialize Attendance
+    for subject in SUBJECTS:
+        student[f"Attendance {subject}"] = 0
+
+    # Save Student
+    df = pd.concat([df, pd.DataFrame([student])], ignore_index=True)
+
+    save_data(df)
+
+    print("\nStudent Added Successfully!")
+
+# ============================================================
+# ENTER ATTENDANCE
+# ============================================================
+
+def enter_attendance():
+
+    df = load_data()
+
+    roll = input("\nEnter Roll Number: ").strip()
+
+    if roll not in df["Roll Number"].astype(str).values:
+        print("Student Not Found!")
+        return
+
+    index = df[df["Roll Number"].astype(str) == roll].index[0]
+
+    print("\nEnter Today's Attendance")
+    print("P = Present")
+    print("A = Absent")
+
+    for subject in SUBJECTS:
+
+        status = input(f"{subject}: ").upper()
+
+        if status == "P":
+            df.at[index, f"Attendance {subject}"] += 1
+
+    save_data(df)
+
+    print("Attendance Updated Successfully!")
+
+# ============================================================
+# EDIT STUDENT DETAILS
+# ============================================================
+
+def edit_student():
+
+    df = load_data()
+
+    roll = input("\nEnter Roll Number: ").strip()
+
+    if roll not in df["Roll Number"].astype(str).values:
+        print("Student Not Found!")
+        return
+
+    index = df[df["Roll Number"].astype(str) == roll].index[0]
+
+    while True:
+
+        print("\n===== EDIT MENU =====")
+        print("1. Edit Marks")
+        print("2. Edit Attendance")
+        print("3. Back")
+
+        choice = input("Enter Choice: ")
+
+        # ====================================================
+        # EDIT MARKS
+        # ====================================================
+
+        if choice == "1":
+
+            print("\nSelect Exam")
+
+            for i, exam in enumerate(EXAMS, start=1):
+                print(f"{i}. {exam}")
+
+            exam_choice = int(input("Enter Choice: "))
+
+            exam = EXAMS[exam_choice - 1]
+
+            print("\nSelect Subject")
+
+            for i, subject in enumerate(SUBJECTS, start=1):
+                print(f"{i}. {subject}")
+
+            subject_choice = int(input("Enter Choice: "))
+
+            subject = SUBJECTS[subject_choice - 1]
+
+            new_marks = int(input("Enter New Marks: "))
+
+            df.at[index, f"{exam} {subject}"] = new_marks
+
+            save_data(df)
+
+            print("Marks Updated Successfully!")
+
+        # ====================================================
+        # EDIT ATTENDANCE
+        # ====================================================
+
+        elif choice == "2":
+
+            print("\nSelect Subject")
+
+            for i, subject in enumerate(SUBJECTS, start=1):
+                print(f"{i}. {subject}")
+
+            subject_choice = int(input("Enter Choice: "))
+
+            subject = SUBJECTS[subject_choice - 1]
+
+            new_attendance = int(input("Enter New Attendance Value: "))
+
+            df.at[index, f"Attendance {subject}"] = new_attendance
+
+            save_data(df)
+
+            print("Attendance Updated Successfully!")
+
+        elif choice == "3":
+            break
+
+        else:
+            print("Invalid Choice!")
+
+# ============================================================
+# VIEW STUDENT DETAILS
+# ============================================================
+
+def view_students():
+
+    df = load_data()
+
+    while True:
+
+        print("\n===== VIEW STUDENT DETAILS =====")
+
+        print("1. View All Students")
+        print("2. Filter by Roll Number")
+        print("3. Filter by Branch")
+        print("4. View Top Scorers")
+        print("5. Subject Wise Marks")
+        print("6. Exam Wise Marks")
+        print("7. Open Excel Sheet")
+        print("8. Back")
+
+        choice = input("Enter Choice: ")
+
+        # ====================================================
+        # VIEW ALL STUDENTS
+        # ====================================================
+
+        if choice == "1":
+
+            print(df)
+
+        # ====================================================
+        # FILTER BY ROLL NUMBER
+        # ====================================================
+
+        elif choice == "2":
+
+            roll = input("Enter Roll Number: ")
+
+            result = df[df["Roll Number"].astype(str) == roll]
+
+            print(result)
+
+        # ====================================================
+        # FILTER BY BRANCH
+        # ====================================================
+
+        elif choice == "3":
+
+            branch = input("Enter Branch: ")
+
+            result = df[df["Branch"].str.lower() == branch.lower()]
+
+            print(result)
+
+        # ====================================================
+        # VIEW TOP SCORERS
+        # ====================================================
+
+        elif choice == "4":
+
+            df["Total"] = (
+
+                df["Sem Data Structures"] +
+                df["Sem Physics"] +
+                df["Sem Maths"]
+            )
+
+            top_students = df.sort_values(by="Total", ascending=False)
+
+            print(top_students[["Name", "Roll Number", "Branch", "Total"]])
+
+        # ====================================================
+        # SUBJECT WISE MARKS
+        # ====================================================
+
+        elif choice == "5":
+
+            print("\nChoose Subject")
+
+            for i, subject in enumerate(SUBJECTS, start=1):
+                print(f"{i}. {subject}")
+
+            subject_choice = int(input("Enter Choice: "))
+
+            subject = SUBJECTS[subject_choice - 1]
+
+            columns = [
+
+                "Name",
+                "Roll Number",
+
+                f"Mid-1 {subject}",
+                f"Mid-2 {subject}",
+                f"Sem {subject}",
+
+                f"Attendance {subject}"
+            ]
+
+            print(df[columns])
+
+        # ====================================================
+        # EXAM WISE MARKS
+        # ====================================================
+
+        elif choice == "6":
+
+            print("\nChoose Exam")
+
+            for i, exam in enumerate(EXAMS, start=1):
+                print(f"{i}. {exam}")
+
+            exam_choice = int(input("Enter Choice: "))
+
+            exam = EXAMS[exam_choice - 1]
+
+            columns = [
+
+                "Name",
+                "Roll Number",
+
+                f"{exam} Data Structures",
+                f"{exam} Physics",
+                f"{exam} Maths"
+            ]
+
+            print(df[columns])
+
+        # ====================================================
+        # OPEN EXCEL SHEET
+        # ====================================================
+
+        elif choice == "7":
+
+            open_excel()
+
+        elif choice == "8":
+
+            break
+
+        else:
+
+            print("Invalid Choice!")
+
+# ============================================================
+# MAIN MENU
+# ============================================================
+
+def main():
+
+    create_excel()
+
+    while True:
+
+        print("\n================================================")
+        print(" COLLEGE STUDENT MARKS & ATTENDANCE TRACKER ")
+        print("================================================")
+
+        print("\n1. Enter Student Details")
+        print("2. View Student Details")
+        print("3. Exit")
+
+        choice = input("\nEnter Choice: ")
+
+        # ====================================================
+        # ENTER STUDENT DETAILS
+        # ====================================================
+
+        if choice == "1":
+
+            while True:
+
+                print("\n===== ENTER STUDENT DETAILS =====")
+
+                print("1. Enter Attendance")
+                print("2. Edit Student Details")
+                print("3. Enter New Student Details")
+                print("4. Back")
+
+                sub_choice = input("Enter Choice: ")
+
+                if sub_choice == "1":
+
+                    enter_attendance()
+
+                elif sub_choice == "2":
+
+                    edit_student()
+
+                elif sub_choice == "3":
+
+                    add_student()
+
+                elif sub_choice == "4":
+
+                    break
+
+                else:
+
+                    print("Invalid Choice!")
+
+        # ====================================================
+        # VIEW STUDENT DETAILS
+        # ====================================================
+
+        elif choice == "2":
+
+            view_students()
+
+        # ====================================================
+        # EXIT
+        # ====================================================
+
+        elif choice == "3":
+
+            print("\nThank You For Using The System!")
+            break
+
+        else:
+
+            print("Invalid Choice!")
+
+# ============================================================
+# RUN PROGRAM
+# ============================================================
+
+if __name__ == "__main__":
+
+    main()
